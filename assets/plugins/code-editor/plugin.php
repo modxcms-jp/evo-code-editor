@@ -8,7 +8,13 @@ if (!function_exists('evo')) {
     return;
 }
 if (evo()->event->name === 'OnManagerPageInit') {
-    if (!isset($_GET['evo_code_editor']) || $_GET['evo_code_editor'] !== 'files') {
+    // リクエスト値は本体の getv() で取る（1.2.x にもある。型つきの get_strvar() などは 1.3 から）。
+    // 配列など文字列でない値は、無いものとして扱う
+    $codeEditorGet = function ($key, $default = '') {
+        $value = getv($key, $default);
+        return is_string($value) ? $value : $default;
+    };
+    if ($codeEditorGet('evo_code_editor') !== 'files') {
         return;
     }
     $codeEditorFiles = function ($rel, $mode) {
@@ -87,7 +93,10 @@ if (evo()->event->name === 'OnManagerPageInit') {
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
     echo json_encode(
-        $codeEditorFiles(isset($_GET['path']) ? $_GET['path'] : '', isset($_GET['mode']) ? $_GET['mode'] : 'file'),
+        $codeEditorFiles(
+            $codeEditorGet('path'),
+            $codeEditorGet('mode', 'file') === 'include' ? 'include' : 'file'
+        ),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
     );
     exit;
