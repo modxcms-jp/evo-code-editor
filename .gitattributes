@@ -1,2 +1,11 @@
 * text=auto eol=lf
 assets/plugins/code-editor/dist/* -diff linguist-generated
+
+# 配布用の zip（Releases の Source code）には入れない
+/src                export-ignore
+/tools              export-ignore
+/build.mjs          export-ignore
+/package.json       export-ignore
+/package-lock.json  export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
