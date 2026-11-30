@@ -66,17 +66,24 @@ function apiSource(context) {
     return { from: context.pos - name.length, options: optionsFor('functions', 'function'), validFor: IDENT };
 }
 
-// 文書の中の単語。打つたびに出す欄（テンプレートなど）でも、Ctrl+Space のときだけにする。
-// -> のあとは API の一覧だけにする（同じ名前が二重に並ばないように）
-function wordSource(context) {
-    if (!context.explicit || memberMatch(context)) return null;
-    return completeAnyWord(context);
+/**
+ * 文書の中の単語。打つたびに出す欄（テンプレートなど）でも、Ctrl+Space のときだけにする。
+ * 専用の補完が名前を出すところ（-> のあと・タグの名前・ファイルの場所など）では出さない
+ * （単語が混ざると、選ぶ名前が埋もれる）
+ * @param {Array<function>} owned 専用の補完が受け持つところか（state, pos）→ boolean
+ */
+export function wordSource(owned) {
+    return (context) => {
+        if (!context.explicit || memberMatch(context)) return null;
+        if (owned.some((f) => f(context.state, context.pos))) return null;
+        return completeAnyWord(context);
+    };
 }
 
 /**
- * @param {object} o { php: Evolution の API を出すか, words: 文書の中の単語を出すか }
+ * @param {object} o { php: Evolution の API を出すか }
  * @returns {Array} 補完の元
  */
 export function codeSources(o) {
-    return [o.php ? apiSource : null, o.words ? wordSource : null].filter(Boolean);
+    return o.php ? [apiSource] : [];
 }

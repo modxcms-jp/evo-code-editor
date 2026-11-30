@@ -1,5 +1,6 @@
 import { php } from '@codemirror/lang-php';
-import { html } from '@codemirror/lang-html';
+import { html, htmlLanguage, htmlCompletionSourceWith } from '@codemirror/lang-html';
+import { LanguageSupport } from '@codemirror/language';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
@@ -7,13 +8,23 @@ import { xml } from '@codemirror/lang-xml';
 import { sql } from '@codemirror/lang-sql';
 import { markdown } from '@codemirror/lang-markdown';
 import { modxTags } from './modxTags.js';
-import { completion } from './completion.js';
+import { completion, inOwnName } from './completion.js';
 
 const extOf = (fileName) => ((/\.([a-z0-9]+)$/i.exec(fileName || '') || [])[1] || '').toLowerCase();
 const startsWithTag = (text) => /^\s*<\?/.test(text);
 
-// タグは自動で閉じない（手で閉じると二重になる）。php() は、素のままだと自動で閉じる HTML を含む
-const htmlBase = html({ selfClosingTags: true, autoCloseTags: false });
+// タグは自動で閉じない（手で閉じると二重になる）。php() は、素のままだと自動で閉じる HTML を含む。
+// HTML の補完は、本文の中で Ctrl+Space を押すとタグを全部出す。Evolution のタグの名前やバインディングを
+// 打っているところでは、それらの名前が埋もれるので出さない（html() の補完の元を、包んだものに替える）
+const htmlBase = (() => {
+    const config = { selfClosingTags: true, autoCloseTags: false };
+    const source = htmlCompletionSourceWith(config);
+    return new LanguageSupport(html(config).language, [
+        htmlLanguage.data.of({ autocomplete: (context) => (inOwnName(context.state, context.pos) ? null : source(context)) }),
+        javascript().support,
+        css().support
+    ]);
+})();
 // PHP・Markdown の中の HTML は、開きタグと閉じタグが別のところ（PHP の出力・別の段落）にあってよいので、対応を調べない
 const htmlNoMatch = html({ selfClosingTags: true, autoCloseTags: false, matchClosingTags: false });
 
@@ -51,16 +62,17 @@ const TYPING = new Set(['phtml', 'html', 'htm', 'tpl', 'xhtml', 'css', 'scss', '
  * @param {string} fileName kind が file のとき
  * @param {object} names 補完に使う名前（チャンク・スニペット・テンプレート変数・設定）
  * @param {object|null} bindings バインディングを補完するなら { lang, filesUrl }
+ * @param {string} filesUrl ディレクトリの中の名前を返す口。あれば HTML の src・href などでファイルの場所を補完する
  */
-export function languageFor(kind, text, fileName, names, bindings) {
+export function languageFor(kind, text, fileName, names, bindings, filesUrl) {
     // スニペット・プラグインなどの PHP。Evolution の API と単語は Ctrl+Space で出す
     if (kind === 'php') return [phpCode(text), completion({ typing: false, php: true, words: true })];
-    if (kind === 'html') return [htmlCode(text), completion({ typing: true, tags: true, names, bindings, words: true })];
+    if (kind === 'html') return [htmlCode(text), completion({ typing: true, tags: true, names, bindings, files: filesUrl, words: true })];
     const ext = extOf(fileName);
     const make = BY_EXT[ext];
     // .htaccess・.txt など、決まった文法の無いものは色を付けない
     if (!make) return [];
-    return [make(text), completion({ typing: TYPING.has(ext), tags: make === htmlCode, names, php: PHP_EXT.has(ext), words: true })];
+    return [make(text), completion({ typing: TYPING.has(ext), tags: make === htmlCode, names, files: make === htmlCode ? filesUrl : '', php: PHP_EXT.has(ext), words: true })];
 }
 
 /**

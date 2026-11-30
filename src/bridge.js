@@ -58,7 +58,7 @@ export class Bridge {
         const fileName = this.o.fileName ? this.o.fileName() : '';
         let language = [];
         try {
-            language = languageFor(this.o.kind, text, fileName, this.o.names, this.o.bindings ? { lang: this.o.lang, filesUrl: this.o.filesUrl } : null);
+            language = languageFor(this.o.kind, text, fileName, this.o.names, this.o.bindings ? { lang: this.o.lang, filesUrl: this.o.filesUrl } : null, this.o.filesUrl);
         } catch (e) {
             console.warn('[evo-code-editor]', e);
         }

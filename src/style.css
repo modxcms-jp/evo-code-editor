@@ -257,3 +257,8 @@ textarea.evo-ce-source {
     color: inherit;
     opacity: 0.85;
 }
+
+/* ファイルの場所の補完で、ファイルに付ける印（ディレクトリは ▢）。text の abc は文書の中の単語と見分けられない */
+.evo-ce .cm-tooltip-autocomplete .cm-completionIcon-file::after {
+    content: '▤';
+}
