@@ -40,12 +40,18 @@ export function lister(url) {
 
 // 選んだ名前で、打ちかけのところ（次の / まで）を置き換える。ディレクトリなら、続けてその中の名前を出す
 // （reopen。startCompletion で開くと明示の呼び出しになり、HTML の補完が本文の中でタグを全部出して、名前が埋もれる）
-function applyEntry(isDir) {
+// HTML の属性の値に入れる名前。値や URL を壊す文字（空白・引用符・<>・#?%&・`）だけを %xx にする
+// （# は URL のアンカー、空白は引用符の無い値の区切りになる）。日本語などは読めるように、そのまま入れる
+const URL_UNSAFE = /[\s"'<>#?%&`]/g;
+const urlName = (name) => name.replace(URL_UNSAFE, (c) => encodeURIComponent(c));
+
+function applyEntry(isDir, encode) {
     return (view, completion, from, to) => {
         const line = view.state.doc.lineAt(to);
         const rest = line.text.slice(to - line.from);
         const end = to + SEGMENT.exec(rest)[0].length;
-        const name = completion.label.replace(/\/$/, '');
+        const raw = completion.label.replace(/\/$/, '');
+        const name = encode ? urlName(raw) : raw;
         const hasSlash = isDir && view.state.doc.sliceString(end, end + 1) === '/';
         const insert = name + (isDir && !hasSlash ? '/' : '');
         view.dispatch({
@@ -57,14 +63,21 @@ function applyEntry(isDir) {
     };
 }
 
-const applyDir = applyEntry(true);
-const applyFile = applyEntry(false);
+const applies = {
+    raw: { dir: applyEntry(true, false), file: applyEntry(false, false) },
+    url: { dir: applyEntry(true, true), file: applyEntry(false, true) }
+};
 
-// ファイルは type を file にする（text は文書の中の単語と同じ abc の印になり、見分けられない）
-export function entryOptions(data) {
+/**
+ * ファイルは type を file にする（text は文書の中の単語と同じ abc の印になり、見分けられない）
+ * @param {object} data { dirs, files }
+ * @param {boolean} encode HTML の属性の値に入れるか（バインディングの値は、ファイルの場所をそのまま入れる）
+ */
+export function entryOptions(data, encode = false) {
+    const apply = encode ? applies.url : applies.raw;
     return [
-        ...data.dirs.map((name) => ({ label: name + '/', type: 'namespace', boost: 1, reopen: true, apply: applyDir })),
-        ...data.files.map((name) => ({ label: name, type: 'file', apply: applyFile }))
+        ...data.dirs.map((name) => ({ label: name + '/', type: 'namespace', boost: 1, reopen: true, apply: apply.dir })),
+        ...data.files.map((name) => ({ label: name, type: 'file', apply: apply.file }))
     ];
 }
 
@@ -99,12 +112,18 @@ export function attrPathSource(url) {
         if (!m || !sitePath(m.value)) return null;
         const slash = m.value.lastIndexOf('/');
         // サイトの直下からの場所として探す（先頭の / と ./ も同じ）
-        const dir = slash < 0 ? '' : m.value.slice(0, slash + 1).replace(/^(\.\/|\/)+/, '');
+        // 値は URL なので、%xx を戻してからサーバーに問い合わせる
+        let dir = slash < 0 ? '' : m.value.slice(0, slash + 1).replace(/^(\.\/|\/)+/, '');
+        try {
+            dir = decodeURIComponent(dir);
+        } catch (e) {
+            return null;
+        }
         if (/(^|\/)\.\.?\//.test(dir)) return null;
         const partial = m.value.slice(slash + 1);
         const data = await list('file', dir);
         if (context.aborted) return null;
-        const options = entryOptions(data);
+        const options = entryOptions(data, true);
         if (!options.length) return null;
         return { from: context.pos - partial.length, options, validFor: SEGMENT };
     };
