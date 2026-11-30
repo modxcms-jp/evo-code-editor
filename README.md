@@ -1,6 +1,6 @@
 # Code Editor（evo-code-editor）
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue)](package.json)
+[![Version](https://img.shields.io/badge/version-0.4.1-blue)](package.json)
 [![Evolution CMS JP](https://img.shields.io/badge/Evolution%20CMS%20JP-1.3-green)](https://github.com/modxcms-jp/evolution-jp)
 [![CodeMirror](https://img.shields.io/badge/CodeMirror-6-purple)](https://codemirror.net/)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
@@ -159,11 +159,25 @@ PHP コード、ソースタグ、日本語の文章は Emmet の展開対象外
 
 ## インストール
 
+### ダウンロード
+
+[Releases](https://github.com/modxcms-jp/evo-code-editor/releases/latest) から、最新版の `evo-code-editor-x.x.x.zip` をダウンロードして展開します。展開すると、次のファイルが入っています。
+
+```
+evo-code-editor-x.x.x/
+├── assets/plugins/code-editor/   … プラグイン本体（サイトに配置するフォルダ）
+├── install.php                   … CLI でインストールする場合に使用
+├── README.md
+└── LICENSE
+```
+
+Releases のページにある「Source code (zip)」も同じ内容です。
+
 管理画面からインストールする方法と、PHP の CLI を使用する方法があります。通常は管理画面からのインストールをおすすめします。
 
 ### 管理画面からインストールする
 
-1. このリポジトリの `assets/plugins/code-editor/` フォルダを、FTP などでサイトの `assets/plugins/` に配置します。配置後のパスは `assets/plugins/code-editor/plugin.php` のようになります。
+1. 展開したフォルダの中にある `assets/plugins/code-editor/` フォルダを、FTP などでサイトの `assets/plugins/` に配置します。配置後のパスは `assets/plugins/code-editor/plugin.php` のようになります。
 2. 管理画面にログインし、メニューの「エレメント」→「エレメント管理」を開きます。
 3. 「プラグイン」タブの「プラグインを作成」をクリックします。
 4. 「プラグイン名」に `Code Editor` と入力します。
@@ -188,7 +202,7 @@ PHP コード、ソースタグ、日本語の文章は Emmet の展開対象外
 サーバーで PHP の CLI を実行できる場合は、付属の `install.php` でプラグインを登録できます。
 
 1. `assets/plugins/code-editor/` フォルダを、サイトの `assets/plugins/` に配置します。
-2. このリポジトリの直下にある `install.php` を、サイトルート（Evolution CMS の `index.php` があるディレクトリ）に配置します。
+2. 展開したフォルダの直下にある `install.php` を、サイトルート（Evolution CMS の `index.php` があるディレクトリ）に配置します。
 3. サイトルートで以下のコマンドを実行します。
 
 ```bash
@@ -199,7 +213,7 @@ php install.php
 
 ### アップデート
 
-`assets/plugins/code-editor/` フォルダを新しいバージョンのもので上書きします。
+新しいバージョンの zip をダウンロードして展開し、`assets/plugins/code-editor/` フォルダをサイトのものに上書きします。
 
 0.3.0 以前から 0.4.0 以降にアップデートする場合は、バインディングの補完に使用するイベント `OnManagerPageInit` の登録が必要です。
 
