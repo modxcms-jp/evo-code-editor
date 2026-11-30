@@ -1,7 +1,10 @@
-import { EditorState } from '@codemirror/state';
-import { autocompletion, pickedCompletion } from '@codemirror/autocomplete';
-import { codeSources } from './phpCompletion.js';
-import { bindingSources } from './bindings.js';
+import { EditorState, Prec } from '@codemirror/state';
+import { keymap } from '@codemirror/view';
+import { autocompletion, pickedCompletion, acceptCompletion } from '@codemirror/autocomplete';
+import { syntaxTree } from '@codemirror/language';
+import { codeSources, wordSource } from './phpCompletion.js';
+import { bindingSources, inBinding } from './bindings.js';
+import { attrPathSource, attrPathBefore } from './paths.js';
 
 // 補完。一覧を打つたびに出すのは、HTML・CSS などの書き手が候補から選ぶことの多いものだけ。
 // JS・PHP などは、改行の Enter が候補に取られないよう、Ctrl+Space で出したときだけにする
@@ -59,6 +62,23 @@ function applyWith(close) {
     };
 }
 
+// Evolution のタグの名前を打っているところか
+function inTagName(state, pos) {
+    const line = state.doc.lineAt(pos);
+    return BEFORE.test(line.text.slice(0, pos - line.from));
+}
+
+/** Evolution のタグの名前か、欄の先頭のバインディングを打っているところか（HTML の補完に、タグを並べさせない） */
+export function inOwnName(state, pos) {
+    return inTagName(state, pos) || inBinding(state, pos);
+}
+
+// HTML のタグの名前・属性の名前のところか（HTML の補完がタグ・属性の名前を出す）
+const MARKUP = /^(TagName|StartTag|StartCloseTag|IncompleteTag|IncompleteCloseTag|OpenTag|SelfClosingTag|CloseTag|AttributeName)$/;
+function inMarkup(state, pos) {
+    return MARKUP.test(syntaxTree(state).resolveInner(pos, -1).name);
+}
+
 function tagSource(names) {
     const cache = {};
     const listFor = (open) => {
@@ -80,18 +100,32 @@ function tagSource(names) {
  * @param {object} o {
  *   typing: 打つたびに一覧を出すか, tags: Evolution のタグを補完するか, names: サーバーから受け取った名前,
  *   php: Evolution の API（$modx-> など）を補完するか, words: 文書の中の単語を Ctrl+Space で出すか
- *   bindings: バインディングを補完するなら { lang, filesUrl }
+ *   bindings: バインディングを補完するなら { lang, filesUrl },
+ *   files: src・href などの値でファイルの場所を補完するなら、ディレクトリの中の名前を返す口
  * }
  */
 export function completion(o) {
+    const files = o.files;
+    // 単語を出さないところ（専用の補完が受け持つところ）
+    const owned = [
+        inMarkup,
+        ...(o.tags ? [inTagName] : []),
+        ...(o.bindings ? [inBinding] : []),
+        ...(files ? [(state, pos) => attrPathBefore(state, pos) !== null] : [])
+    ];
     // 補完の元は 1 つだけ作る（CodeMirror は関数そのもので元を見分けるので、読むたびに作ると結果が捨てられる）
     const sources = [
         ...(o.tags ? [tagSource(o.names || {})] : []),
         ...(o.bindings ? bindingSources(o.bindings) : []),
-        ...codeSources(o)
+        ...(files ? [attrPathSource(files)] : []),
+        ...codeSources(o),
+        ...(o.words ? [wordSource(owned)] : [])
     ];
     const data = sources.length ? sources.map((autocomplete) => ({ autocomplete })) : null;
     return [
+        // 一覧は Enter のほか Tab でも決める。一覧が開いていなければ何もせず、字下げや Emmet の展開に回す。
+        // 一覧が開いているときは、Emmet の展開や PHP の字下げ（setup.js・emmet.js）より先に決める
+        Prec.highest(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
         autocompletion({ activateOnTyping: o.typing, activateOnCompletion: (c) => c.reopen === true, maxRenderedOptions: 200 }),
         data ? EditorState.languageData.of(() => data) : []
     ];
