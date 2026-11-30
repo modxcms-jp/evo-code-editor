@@ -1,11 +1,24 @@
 # Code Editor（evo-code-editor）
 
+[![Version](https://img.shields.io/badge/version-0.4.0-blue)](package.json)
+[![Evolution CMS JP](https://img.shields.io/badge/Evolution%20CMS%20JP-1.3-green)](https://github.com/modxcms-jp/evolution-jp)
+[![CodeMirror](https://img.shields.io/badge/CodeMirror-6-purple)](https://codemirror.net/)
+[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
+
 Evolution CMS JP Edition 1.3 の管理画面に、CodeMirror 6 を使用したコードエディタを導入するプラグインです。
 
-シンタックスハイライト、コード補完、Emmet などの機能に対応しています。Evolution CMS 本体（`manager/`）のファイルを変更することなく導入できます。
+Evolution CMS 本体（`manager/`）のファイルを変更することなく導入できます。
 
-- バージョン：0.4.0
-- 対応環境：Evolution CMS JP Edition 1.3（1.2.x では一部機能のみ対応）
+**できること**
+
+- PHP・HTML・CSS・JavaScript などのシンタックスハイライト
+- ソースタグ・Evolution CMS API・バインディングのコード補完
+- Emmet による HTML・CSS の入力支援
+- 標準のテキストエリアとの切り替え
+
+**対応環境：** Evolution CMS JP Edition 1.3（1.2.x では一部機能のみ対応）
+
+[ダウンロード（ZIP）](https://github.com/modxcms-jp/evo-code-editor/archive/refs/heads/main.zip) · [インストール](#インストール) · [対象画面](#対象画面) · [開発者向け情報](#開発者向け情報)
 
 ## 主な機能
 
